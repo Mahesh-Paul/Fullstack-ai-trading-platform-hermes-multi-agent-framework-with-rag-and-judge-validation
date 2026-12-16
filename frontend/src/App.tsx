@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import {
+  AnalysisMode,
+  AnalysisResult,
+  BacktestRecord,
+  JudgeEvaluation,
+  RiskRecord,
+  SignalRecord,
+} from "./types";
 
-const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
+const API: string = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 
-const colors = {
+const colors: Record<string, string> = {
   BUY: "#22c55e",
   HOLD: "#f59e0b",
   SELL: "#ef4444",
@@ -14,48 +22,48 @@ const colors = {
   Excellent: "#22c55e",
   Good: "#38bdf8",
   Average: "#f59e0b",
-  Poor: "#ef4444"
+  Poor: "#ef4444",
 };
 
 function App() {
-  const [signals, setSignals] = useState([]);
-  const [backtest, setBacktest] = useState([]);
-  const [risk, setRisk] = useState([]);
-  const [judgeEvals, setJudgeEvals] = useState([]);
-  const [mode, setMode] = useState(null);
-  const [ticker, setTicker] = useState("");
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [signals, setSignals] = useState<SignalRecord[]>([]);
+  const [backtest, setBacktest] = useState<BacktestRecord[]>([]);
+  const [risk, setRisk] = useState<RiskRecord[]>([]);
+  const [judgeEvals, setJudgeEvals] = useState<JudgeEvaluation[]>([]);
+  const [mode, setMode] = useState<AnalysisMode | null>(null);
+  const [ticker, setTicker] = useState<string>("");
+  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    axios.get(`${API}/signals`).then(res => setSignals(res.data)).catch(() => {});
-    axios.get(`${API}/backtest`).then(res => setBacktest(res.data)).catch(() => {});
-    axios.get(`${API}/risk`).then(res => setRisk(res.data)).catch(() => {});
-    axios.get(`${API}/judge/evaluations`).then(res => setJudgeEvals(res.data)).catch(() => {});
+    axios.get<SignalRecord[]>(`${API}/signals`).then(res => setSignals(res.data)).catch(() => {});
+    axios.get<BacktestRecord[]>(`${API}/backtest`).then(res => setBacktest(res.data)).catch(() => {});
+    axios.get<RiskRecord[]>(`${API}/risk`).then(res => setRisk(res.data)).catch(() => {});
+    axios.get<JudgeEvaluation[]>(`${API}/judge/evaluations`).then(res => setJudgeEvals(res.data)).catch(() => {});
   }, []);
 
-  const safeText = (text) => {
+  const safeText = (text: unknown): string => {
     if (!text) return "";
     if (typeof text === "object") return JSON.stringify(text);
     return String(text);
   };
 
-  const getAction = (text) => {
+  const getAction = (text: unknown): string => {
     const t = safeText(text);
     if (!t) return "N/A";
     const match = t.match(/Final Action:\s*(BUY|SELL|HOLD)/);
     return match ? match[1] : "N/A";
   };
 
-  const getDecision = (text) => {
+  const getDecision = (text: unknown): string => {
     const t = safeText(text);
     if (!t) return "N/A";
     const match = t.match(/Decision:\s*(APPROVED|REJECTED|REDUCED)/);
     return match ? match[1] : "N/A";
   };
 
-  const getSignal = (text) => {
+  const getSignal = (text: unknown): string => {
     const t = safeText(text);
     if (!t) return "N/A";
     const match = t.match(/\*{0,2}Signal\*{0,2}[:\s*]+<?\s*(BUY|SELL|HOLD)/i);
@@ -66,7 +74,7 @@ function App() {
     return "N/A";
   };
 
-  const getVerdict = (text) => {
+  const getVerdict = (text: unknown): string => {
     const t = safeText(text);
     if (!t) return "N/A";
     const match = t.match(/\*{0,2}Verdict\*{0,2}[:\s*]+<?\s*(STRONG BUY|BUY|HOLD|AVOID|APPROVED|REDUCED|REJECTED)/i);
@@ -78,21 +86,21 @@ function App() {
     return "N/A";
   };
 
-  const analyze = async () => {
+  const analyze = async (): Promise<void> => {
     if (!ticker || !mode) return;
     setLoading(true);
     setError(null);
     setResult(null);
     try {
-      const res = await axios.get(`${API}/analyze/${mode}/${ticker.toUpperCase()}`);
+      const res = await axios.get<AnalysisResult>(`${API}/analyze/${mode}/${ticker.toUpperCase()}`);
       setResult(res.data);
-    } catch (e) {
+    } catch {
       setError("Error fetching analysis. Check ticker and try again.");
     }
     setLoading(false);
   };
 
-  const parseAnalysis = (text) => {
+  const parseAnalysis = (text: unknown): string[] => {
     const t = safeText(text);
     if (!t) return [];
     return t.split("\n").filter(line => line.trim() !== "");
@@ -151,9 +159,9 @@ function App() {
               {result.judge && (
                 <div style={{
                   padding: "8px 16px", borderRadius: "8px",
-                  backgroundColor: (colors[result.judge.verdict] || "#94a3b8") + "22",
-                  border: `2px solid ${colors[result.judge.verdict] || "#94a3b8"}`,
-                  color: colors[result.judge.verdict] || "#94a3b8",
+                  backgroundColor: (colors[result.judge.verdict || ""] || "#94a3b8") + "22",
+                  border: `2px solid ${colors[result.judge.verdict || ""] || "#94a3b8"}`,
+                  color: colors[result.judge.verdict || ""] || "#94a3b8",
                   fontWeight: "bold", fontSize: "15px"
                 }}>
                   ⚖️ Judge: {result.judge.verdict} ({result.judge.s_final}/10)
@@ -171,7 +179,6 @@ function App() {
             </div>
           </div>
 
-          {/* Embedded AI Judge Novelty Audit within the Analysis */}
           {result.judge && (
             <div style={{
               backgroundColor: "#0b1329",
@@ -218,8 +225,6 @@ function App() {
             </div>
           )}
 
-
-
           {result.mode === "trading" && (
             <div style={{ display: "flex", gap: "15px", marginBottom: "20px", flexWrap: "wrap" }}>
               <div style={{ backgroundColor: "#0f172a", borderRadius: "8px", padding: "12px 20px", textAlign: "center" }}>
@@ -228,11 +233,11 @@ function App() {
               </div>
               <div style={{ backgroundColor: "#0f172a", borderRadius: "8px", padding: "12px 20px", textAlign: "center" }}>
                 <div style={{ color: "#94a3b8", fontSize: "12px" }}>RSI (14)</div>
-                <div style={{ color: result.rsi > 70 ? "#ef4444" : result.rsi < 30 ? "#22c55e" : "white", fontSize: "20px", fontWeight: "bold" }}>{result.rsi?.toFixed(2)}</div>
+                <div style={{ color: (result.rsi ?? 50) > 70 ? "#ef4444" : (result.rsi ?? 50) < 30 ? "#22c55e" : "white", fontSize: "20px", fontWeight: "bold" }}>{result.rsi?.toFixed(2)}</div>
               </div>
               <div style={{ backgroundColor: "#0f172a", borderRadius: "8px", padding: "12px 20px", textAlign: "center" }}>
                 <div style={{ color: "#94a3b8", fontSize: "12px" }}>MACD</div>
-                <div style={{ color: result.macd > 0 ? "#22c55e" : "#ef4444", fontSize: "20px", fontWeight: "bold" }}>{result.macd?.toFixed(4)}</div>
+                <div style={{ color: (result.macd ?? 0) > 0 ? "#22c55e" : "#ef4444", fontSize: "20px", fontWeight: "bold" }}>{result.macd?.toFixed(4)}</div>
               </div>
               {result.supertrend && (
                 <div style={{ backgroundColor: "#0f172a", borderRadius: "8px", padding: "12px 20px", textAlign: "center" }}>
@@ -293,7 +298,6 @@ function App() {
               border: `2px solid ${verdict === "APPROVED" ? "#22c55e" : verdict === "REDUCED" ? "#f59e0b" : "#ef4444"}`,
               boxShadow: "0 4px 15px rgba(0,0,0,0.3)"
             }}>
-              {/* Card Header */}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
                 <div>
                   <span style={{ fontSize: "24px", fontWeight: "900", color: "white" }}>{j.ticker}</span>
@@ -327,7 +331,6 @@ function App() {
                 </div>
               </div>
 
-              {/* S_final Outcome Score */}
               <div style={{
                 backgroundColor: "#0f172a",
                 borderRadius: "10px",
@@ -351,9 +354,7 @@ function App() {
                 </div>
               </div>
 
-              {/* 4 Dimensions Breakdown */}
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
-                {/* S_risk */}
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "3px" }}>
                     <span style={{ color: "#22c55e", fontWeight: "bold" }}>🛡️ Risk Adherence (40%)</span>
@@ -364,7 +365,6 @@ function App() {
                   </div>
                 </div>
 
-                {/* S_accuracy */}
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "3px" }}>
                     <span style={{ color: "#38bdf8", fontWeight: "bold" }}>🎯 Market Accuracy (30%)</span>
@@ -375,7 +375,6 @@ function App() {
                   </div>
                 </div>
 
-                {/* S_reasoning */}
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "3px" }}>
                     <span style={{ color: "#f59e0b", fontWeight: "bold" }}>🧠 Causal Reasoning (15%)</span>
@@ -386,7 +385,6 @@ function App() {
                   </div>
                 </div>
 
-                {/* S_overall */}
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "3px" }}>
                     <span style={{ color: "#a855f7", fontWeight: "bold" }}>🌐 Conviction & Regime (15%)</span>
@@ -398,7 +396,6 @@ function App() {
                 </div>
               </div>
 
-              {/* Realized Market Context & Executive Summary */}
               {j.actual_movement && (
                 <div style={{ color: "#94a3b8", fontSize: "11px", marginBottom: "8px" }}>
                   <strong>Ground Truth Movement:</strong> {j.actual_movement}
@@ -441,8 +438,8 @@ function App() {
         <ResponsiveContainer width="100%" height={250}>
           <BarChart data={backtest}>
             <XAxis dataKey="ticker" stroke="#94a3b8" />
-            <YAxis stroke="#94a3b8" tickFormatter={v => `${(v * 100).toFixed(0)}%`} />
-            <Tooltip formatter={v => `${(v * 100).toFixed(2)}%`} />
+            <YAxis stroke="#94a3b8" tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`} />
+            <Tooltip formatter={(v: unknown) => `${(Number(v) * 100).toFixed(2)}%`} />
             <Bar dataKey="total_return" radius={[6, 6, 0, 0]}>
               {backtest.map((entry, i) => (
                 <Cell key={i} fill={entry.total_return > 0 ? "#22c55e" : "#ef4444"} />

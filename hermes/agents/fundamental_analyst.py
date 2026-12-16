@@ -73,11 +73,15 @@ def analyze_fundamentals(ticker):
     Profit Margins: {info.get('profitMargins', 'N/A')}
     """
 
-    news = yf.Ticker(ticker).news
-    news_text = "\n".join([
-        f"- {n.get('content', {}).get('title', 'N/A')} (Source: {n.get('content', {}).get('provider', {}).get('displayName', 'N/A')})"
-        for n in news[:5]
-    ])
+    try:
+        news = stock.news or []
+        news_text = "\n".join([
+            f"- {(n.get('content') or {}).get('title', 'N/A')} (Source: {((n.get('content') or {}).get('provider') or {}).get('displayName', 'N/A')})"
+            for n in news[:5]
+        ]) or "No recent news available."
+    except Exception as e:
+        print(f"News fetch warning for {ticker}: {e}")
+        news_text = "No recent news available."
 
     prompt = prompt_template.format(
         ticker=ticker,

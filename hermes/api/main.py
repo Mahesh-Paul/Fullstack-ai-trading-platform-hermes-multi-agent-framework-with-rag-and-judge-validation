@@ -2,7 +2,7 @@ import os
 import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
 
@@ -151,6 +151,8 @@ def get_ticker_judge_evaluation(ticker, analysis_text="", mode="trading"):
 def investing_analysis(ticker: str):
     ticker = ticker.upper()
     result = analyze_fundamentals(ticker)
+    if not result:
+        raise HTTPException(status_code=502, detail=f"Failed to fetch fundamental analysis for {ticker}")
     analysis = extract_text(result["analysis"])
     news = extract_text(result["news"])
     judge_eval = get_ticker_judge_evaluation(ticker, analysis, mode="investing")
@@ -166,6 +168,8 @@ def investing_analysis(ticker: str):
 def trading_analysis(ticker: str):
     ticker = ticker.upper()
     result = analyze_technicals(ticker)
+    if not result:
+        raise HTTPException(status_code=502, detail=f"Failed to fetch technical analysis for {ticker}")
     analysis = extract_text(result["analysis"])
     judge_eval = get_ticker_judge_evaluation(ticker, analysis, mode="trading")
     return {

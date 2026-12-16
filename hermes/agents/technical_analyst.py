@@ -367,11 +367,15 @@ Higher High: {'YES' if latest['High'] > prev['High'] else 'NO'}
 Higher Low: {'YES' if latest['Low'] > prev['Low'] else 'NO'}
 """
 
-        news = yf.Ticker(ticker).news
-        news_text = "\n".join([
-            f"- {n.get('content', {}).get('title', 'N/A')}"
-            for n in news[:3]
-        ])
+        try:
+            news = yf.Ticker(ticker).news or []
+            news_text = "\n".join([
+                f"- {(n.get('content') or {}).get('title', 'N/A')}"
+                for n in news[:3]
+            ]) or "No recent news available."
+        except Exception as e:
+            print(f"News fetch warning for {ticker}: {e}")
+            news_text = "No recent news available."
 
         prompt = prompt_template.format(
             ticker=ticker,

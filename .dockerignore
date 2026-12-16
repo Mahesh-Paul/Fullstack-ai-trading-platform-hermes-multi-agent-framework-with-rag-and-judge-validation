@@ -1,0 +1,7 @@
+node_modules
+__pycache__
+*.pyc
+.git
+backup_before_final
+paper_assets
+hermes_figures
