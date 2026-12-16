@@ -7,10 +7,13 @@ Hermes is a full-stack web application built with **TypeScript + React**, **Fast
 ## ✨ What Makes Hermes Stand Out
 
 - **Full-Stack TypeScript + FastAPI Architecture:** Strongly typed React dashboard ([App.tsx](frontend/src/App.tsx), [types.ts](frontend/src/types.ts)) connected to an async FastAPI REST backend with clean error handling and fallback protection.
+- **LangGraph Agentic Orchestration:** Coordinates specialized AI agents (`News → SimTrading → Risk → Manager → Judge`) through a shared typed state (`HermesPipelineState`), separating domain reasoning instead of overloading one prompt.
 - **Two-Stage Decision Governance:**
   1. **Pre-Trade Risk Gating:** Every signal is checked against historical `VectorBT` backtests (Sharpe ratio and `-30%` max drawdown limit) before approval.
   2. **Post-Decision Judge Agent:** An independent AI Judge audits agent outputs against real market data (`yfinance`) and scores them using a weighted formula:
      $$S_{\text{final}} = 0.40\,S_{\text{risk}} + 0.30\,S_{\text{accuracy}} + 0.15\,S_{\text{reasoning}} + 0.15\,S_{\text{overall}}$$
+- **Ground-Truth Fact-Checking (Anti-Hallucination):** The Judge Agent independently fetches live `yfinance` metrics (7-day movement, 30-day volatility, 6-month max drawdown, RSI-14, 50/200 EMA) to catch inaccurate pricing or contradictory reasoning.
+- **Deterministic Guardrails & API Fallbacks:** Combines `Gemini 2.5 Flash` reasoning with exact Python math (`calculate_novelty_score`), a hard risk floor (`S_risk >= 5.0` for `APPROVED`), and rule-based fallbacks when external APIs fail.
 - **Dual Analysis Modes:**
   - **Investing Mode:** Evaluates company fundamentals (P/E, P/B, debt, ROE, cash flow) + news (`STRONG BUY / BUY / HOLD / AVOID`).
   - **Trading Mode:** Evaluates technical indicators (EMA, RSI, MACD, ATR, ADX, Bollinger Bands, Supertrend, Stochastic) + candlestick patterns (`BUY / SELL / HOLD` with Entry, Stop-Loss, Target).
